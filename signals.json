@@ -70,5 +70,17 @@
   "cursor": 1797696000000,
   "status": "pending",
   "dist": 1.46
+ },
+ {
+  "symbol": "BTCUSDT",
+  "side": "ШОРТ",
+  "limit": 47863.81,
+  "stop": 48342.4481,
+  "take": 45470.61949999999,
+  "mode": "spot",
+  "from_ts": 1797699600000,
+  "cursor": 1797699600000,
+  "status": "pending",
+  "dist": 1.43
  }
 ]
