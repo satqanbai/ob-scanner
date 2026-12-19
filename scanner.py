@@ -35,6 +35,8 @@ CLEAR_PATH = True      # skip if an opposite block sits between limit and take
 STABLES = {"USDCUSDT", "FDUSDUSDT", "TUSDUSDT", "USDPUSDT", "EURUSDT", "BUSDUSDT"}
 FAPI = "https://fapi.binance.com"
 SPOT = "https://data-api.binance.vision"   # public market data, works where fapi is blocked
+OKX = "https://www.okx.com"                # last-resort source (GitHub servers are often blocked by Binance)
+OKX_BARS = 700
 
 
 # ---------------------------------------------------------------- http
@@ -45,8 +47,13 @@ def http_json(url, retries=3):
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
             with urllib.request.urlopen(req, timeout=25) as r:
                 return json.loads(r.read().decode())
+        except urllib.error.HTTPError as e:
+            last = e
+            if e.code in (403, 451):   # blocked region: retrying is pointless
+                break
         except Exception as e:  # noqa
             last = e
+        if k < retries - 1:
             time.sleep(1.5 * (k + 1))
     raise last
 
@@ -58,35 +65,82 @@ def send_telegram(text):
         return
     for i in range(0, len(text), 3800):
         data = urllib.parse.urlencode({"chat_id": chat, "text": text[i:i + 3800]}).encode()
-        urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=25)
+        try:
+            urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=25)
+        except urllib.error.HTTPError as e:
+            print("telegram error", e.code, e.read().decode()[:300], file=sys.stderr)
+            raise
 
 
 # ---------------------------------------------------------------- symbols / klines
+def okx_check(d):
+    if str(d.get("code")) != "0":
+        raise RuntimeError("okx error: " + str(d)[:200])
+    return d["data"]
+
+
 def top_symbols():
-    """returns (symbols, mode) where mode is 'futures' or 'spot'"""
+    """returns (symbols, mode); mode is 'futures', 'spot' or 'okx'"""
+    errs = []
     try:
-        info = http_json(FAPI + "/fapi/v1/exchangeInfo", retries=2)
+        info = http_json(FAPI + "/fapi/v1/exchangeInfo", retries=1)
         ok = {s["symbol"] for s in info["symbols"]
               if s["quoteAsset"] == "USDT" and s["contractType"] == "PERPETUAL"
               and s["status"] == "TRADING" and s.get("underlyingType", "COIN") == "COIN"}
-        tick = http_json(FAPI + "/fapi/v1/ticker/24hr", retries=2)
+        tick = http_json(FAPI + "/fapi/v1/ticker/24hr", retries=1)
         rows = [(float(t["quoteVolume"]), t["symbol"]) for t in tick
                 if t["symbol"] in ok and t["symbol"] not in STABLES
                 and float(t["quoteVolume"]) >= MIN_QUOTE_VOL]
         rows.sort(reverse=True)
         return [s for _, s in rows[:TOP_N]], "futures"
     except Exception as e:  # noqa
-        print("futures API unavailable, using spot data:", e, file=sys.stderr)
-    tick = http_json(SPOT + "/api/v3/ticker/24hr")
-    bad = ("UPUSDT", "DOWNUSDT", "BULLUSDT", "BEARUSDT")
-    rows = [(float(t["quoteVolume"]), t["symbol"]) for t in tick
-            if t["symbol"].endswith("USDT") and t["symbol"] not in STABLES
-            and not t["symbol"].endswith(bad) and float(t["quoteVolume"]) >= MIN_QUOTE_VOL]
-    rows.sort(reverse=True)
-    return [s for _, s in rows[:TOP_N]], "spot"
+        errs.append(f"binance futures: {e}")
+    try:
+        tick = http_json(SPOT + "/api/v3/ticker/24hr", retries=1)
+        bad = ("UPUSDT", "DOWNUSDT", "BULLUSDT", "BEARUSDT")
+        rows = [(float(t["quoteVolume"]), t["symbol"]) for t in tick
+                if t["symbol"].endswith("USDT") and t["symbol"] not in STABLES
+                and not t["symbol"].endswith(bad) and float(t["quoteVolume"]) >= MIN_QUOTE_VOL]
+        rows.sort(reverse=True)
+        return [s for _, s in rows[:TOP_N]], "spot"
+    except Exception as e:  # noqa
+        errs.append(f"binance spot: {e}")
+    try:
+        tick = okx_check(http_json(OKX + "/api/v5/market/tickers?instType=SWAP", retries=2))
+        rows = []
+        for t in tick:
+            iid = t["instId"]
+            if not iid.endswith("-USDT-SWAP") or iid.startswith("1000"):
+                continue
+            if iid.split("-")[0] + "USDT" in STABLES:
+                continue
+            qv = float(t["volCcy24h"]) * float(t["last"])
+            if qv >= MIN_QUOTE_VOL:
+                rows.append((qv, iid))
+        rows.sort(reverse=True)
+        return [s for _, s in rows[:TOP_N]], "okx"
+    except Exception as e:  # noqa
+        errs.append(f"okx: {e}")
+    raise RuntimeError(" | ".join(errs))
+
+
+def okx_klines(inst):
+    """OKX candles, oldest first, in Binance-like row format; last row is the forming candle"""
+    rows = okx_check(http_json(f"{OKX}/api/v5/market/candles?instId={inst}&bar=1H&limit=300"))
+    while len(rows) < OKX_BARS:
+        older = okx_check(http_json(
+            f"{OKX}/api/v5/market/history-candles?instId={inst}&bar=1H&after={rows[-1][0]}&limit=100"))
+        if not older:
+            break
+        rows += older
+        time.sleep(0.12)
+    rows.reverse()
+    return [[int(r[0]), r[1], r[2], r[3], r[4], r[5]] for r in rows]
 
 
 def klines(sym, mode):
+    if mode == "okx":
+        return okx_klines(sym)
     if mode == "futures":
         url = f"{FAPI}/fapi/v1/klines?symbol={sym}&interval={INTERVAL}&limit={BARS}"
     else:
@@ -383,6 +437,12 @@ def save_state(state):
 
 
 def klines_from(sym, mode, start_ms):
+    if mode == "okx":
+        rows = okx_check(http_json(
+            f"{OKX}/api/v5/market/candles?instId={sym}&bar=1H&before={start_ms - 1}&limit=300"))
+        rows = [[int(r[0]), r[1], r[2], r[3], r[4], r[5]] for r in rows]
+        rows.reverse()
+        return rows
     if mode == "futures":
         url = f"{FAPI}/fapi/v1/klines?symbol={sym}&interval={INTERVAL}&startTime={start_ms}&limit=1000"
     else:
@@ -468,12 +528,24 @@ def fmt(x):
     return f"{x:.6g}"
 
 
+def disp(sym):
+    return sym.replace("-USDT-SWAP", "USDT")
+
+
 def main():
     now_ms = int(time.time() * 1000)
     state = load_state()
     update_signals(state, now_ms)
 
-    syms, mode = top_symbols()
+    try:
+        syms, mode = top_symbols()
+    except Exception as e:  # noqa
+        save_state(state)
+        msg = f"Сканер деректер ала алмады: {e}"
+        print(msg, file=sys.stderr)
+        if os.environ.get("FORCE_STATS") == "1":
+            send_telegram(msg[:1500])
+        raise
     new, errors = [], 0
     for s in syms:
         try:
@@ -497,10 +569,13 @@ def main():
     new.sort(key=lambda r: r["dist"])
     if new:
         lines = [f"Жаңа сигналдар {stamp} ({len(syms)} монета, {mode})"]
-        if mode == "spot":
-            lines.append("Ескерту: фьючерс API қолжетімсіз, спот деректері қолданылды.")
+        if mode != "futures":
+            src = "OKX" if mode == "okx" else "Binance спот"
+            lines.append(f"Ескерту: Binance фьючерс API GitHub-қа жабық, деректер көзі: {src}. "
+                         "Деңгейлер Binance-тен аздап ерекшеленуі мүмкін: лимитті қоймас бұрын "
+                         "өз Binance графигіңде тексер.")
         for r in new[:20]:
-            lines.append(f"\n{r['side']} {r['symbol']}\nЛимит: {fmt(r['limit'])}\n"
+            lines.append(f"\n{r['side']} {disp(r['symbol'])}\nЛимит: {fmt(r['limit'])}\n"
                          f"Стоп: {fmt(r['stop'])}\nТейк: {fmt(r['take'])}\n"
                          f"Бағаға дейін: {r['dist']:.2f}%")
         send_telegram("\n".join(lines))
