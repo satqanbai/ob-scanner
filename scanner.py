@@ -4,7 +4,10 @@ Order block scanner (BigBeluga Smart Money Concepts port), Binance USDT-M, 1h.
 Sends limit-order levels to Telegram. No external packages needed.
 
 Env vars: TG_TOKEN, TG_CHAT  (if missing, prints to screen)
-Optional: SEND_EMPTY=1  (send a short message even when there are no signals)
+Optional: SEND_EMPTY=1  (message even when there are no new signals)
+          FORCE_STATS=1 (send the statistics message now)
+Paper-trading tracker: every signal is stored in signals.json and checked
+against later candles (limit filled? stop or take first?). No real orders.
 """
 import json
 import os
@@ -357,33 +360,156 @@ def analyze(sym, kl):
     return out
 
 
+# ---------------------------------------------------------------- paper tracker
+STATE_FILE = "signals.json"
+HOUR = 3600 * 1000
+EXPIRE_H = 48          # unfilled limit is cancelled after this many hours
+STATS_HOUR_UTC = 5     # daily statistics at 05:00 UTC (10:00 Kazakhstan)
+USD_PER_R = 20         # $ lost on one stop (e.g. $100 margin x 20x x 1%)
+DEDUPE_DAYS = 7
+
+
+def load_state():
+    try:
+        with open(STATE_FILE) as f:
+            return json.load(f)
+    except Exception:  # noqa
+        return []
+
+
+def save_state(state):
+    with open(STATE_FILE, "w") as f:
+        json.dump(state, f, ensure_ascii=False, indent=1)
+
+
+def klines_from(sym, mode, start_ms):
+    if mode == "futures":
+        url = f"{FAPI}/fapi/v1/klines?symbol={sym}&interval={INTERVAL}&startTime={start_ms}&limit=1000"
+    else:
+        url = f"{SPOT}/api/v3/klines?symbol={sym}&interval={INTERVAL}&startTime={start_ms}&limit=1000"
+    return http_json(url)
+
+
+def update_signals(state, now_ms, fetch=None):
+    """Walk later candles: pending -> open (limit touched) -> tp / sl / expired.
+    Conservative rules: on the fill candle only the stop is checked;
+    if one candle touches both stop and take, it counts as a stop."""
+    fetch = fetch or klines_from
+    for sg in state:
+        if sg["status"] not in ("pending", "open"):
+            continue
+        try:
+            kl = fetch(sg["symbol"], sg["mode"], sg["cursor"])
+        except Exception as e:  # noqa
+            print("track skip", sg["symbol"], e, file=sys.stderr)
+            continue
+        short = sg["side"] == "ШОРТ"
+        for k in kl:
+            ot = int(k[0])
+            if ot + HOUR > now_ms:
+                break  # candle still forming
+            if ot < sg["cursor"]:
+                continue
+            h, l = float(k[2]), float(k[3])
+            sg["cursor"] = ot + HOUR
+            hit_sl = h >= sg["stop"] if short else l <= sg["stop"]
+            hit_tp = l <= sg["take"] if short else h >= sg["take"]
+            if sg["status"] == "pending":
+                filled = h >= sg["limit"] if short else l <= sg["limit"]
+                if not filled:
+                    if ot + HOUR - sg["from_ts"] >= EXPIRE_H * HOUR:
+                        sg["status"], sg["closed_ts"] = "expired", ot
+                        break
+                    continue
+                sg["status"], sg["filled_ts"] = "open", ot
+                if hit_sl:
+                    sg["status"], sg["closed_ts"] = "sl", ot
+                    break
+                continue
+            if hit_sl:
+                sg["status"], sg["closed_ts"] = "sl", ot
+                break
+            if hit_tp:
+                sg["status"], sg["closed_ts"] = "tp", ot
+                break
+
+
+def is_dup(state, side, sym, lim, now_ms):
+    return any(s["symbol"] == sym and s["side"] == side
+               and now_ms - s["from_ts"] < DEDUPE_DAYS * 24 * HOUR
+               and abs(s["limit"] / lim - 1) < 0.002 for s in state)
+
+
+def stats_block(state, since_ms, title):
+    rows = [s for s in state if since_ms is None or s["from_ts"] >= since_ms]
+    c = {k: sum(1 for s in rows if s["status"] == k)
+         for k in ("pending", "open", "tp", "sl", "expired")}
+    closed = c["tp"] + c["sl"]
+    ratio = TAKE_PCT / STOP_PCT
+    net_r = ratio * c["tp"] - c["sl"]
+    wr = f"{c['tp'] / closed * 100:.0f}%" if closed else "әлі жоқ"
+    return (f"{title}\nСигнал: {len(rows)} | күтуде: {c['pending']} | ашық: {c['open']} | "
+            f"орындалмады: {c['expired']}\nТейк: {c['tp']} | Стоп: {c['sl']} | винрейт: {wr}\n"
+            f"Нәтиже: {net_r:+.0f}R (≈ ${net_r * USD_PER_R:+.0f})")
+
+
+def stats_text(state, now_ms):
+    be = 100 / (1 + TAKE_PCT / STOP_PCT)
+    return "\n\n".join([
+        stats_block(state, now_ms - 7 * 24 * HOUR, "Статистика: соңғы 7 күн"),
+        stats_block(state, None, "Статистика: барлығы"),
+        f"Безубыток винрейт ≈ {be:.1f}%. Комиссия мен слиппедж есептелмеген. "
+        f"Мағыналы қорытынды үшін кемінде 30 жабылған сделка керек.",
+    ])
+
+
+# ---------------------------------------------------------------- main
 def fmt(x):
     return f"{x:.6g}"
 
 
 def main():
+    now_ms = int(time.time() * 1000)
+    state = load_state()
+    update_signals(state, now_ms)
+
     syms, mode = top_symbols()
-    signals, errors = [], 0
+    new, errors = [], 0
     for s in syms:
         try:
-            signals += analyze(s, klines(s, mode))
+            kl = klines(s, mode)
+            from_ts = int(kl[-1][0]) + HOUR   # first candle after the signal
+            for side, sym, lim, stop, take, dist in analyze(s, kl):
+                if is_dup(state, side, sym, lim, now_ms):
+                    continue
+                rec = {"symbol": sym, "side": side, "limit": lim, "stop": stop,
+                       "take": take, "mode": mode, "from_ts": from_ts,
+                       "cursor": from_ts, "status": "pending", "dist": round(dist, 2)}
+                state.append(rec)
+                new.append(rec)
         except Exception as e:  # noqa
             errors += 1
             print("skip", s, e, file=sys.stderr)
         time.sleep(0.3)
-    signals.sort(key=lambda x: x[5])
+    save_state(state)
+
     stamp = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
-    if signals:
-        lines = [f"Сигналдар {stamp} ({len(syms)} монета, {mode})"]
+    new.sort(key=lambda r: r["dist"])
+    if new:
+        lines = [f"Жаңа сигналдар {stamp} ({len(syms)} монета, {mode})"]
         if mode == "spot":
             lines.append("Ескерту: фьючерс API қолжетімсіз, спот деректері қолданылды.")
-        for side, sym, lim, stop, take, dist in signals[:20]:
-            lines.append(f"\n{side} {sym}\nЛимит: {fmt(lim)}\nСтоп: {fmt(stop)}\n"
-                         f"Тейк: {fmt(take)}\nБағаға дейін: {dist:.2f}%")
+        for r in new[:20]:
+            lines.append(f"\n{r['side']} {r['symbol']}\nЛимит: {fmt(r['limit'])}\n"
+                         f"Стоп: {fmt(r['stop'])}\nТейк: {fmt(r['take'])}\n"
+                         f"Бағаға дейін: {r['dist']:.2f}%")
         send_telegram("\n".join(lines))
     elif os.environ.get("SEND_EMPTY") == "1":
-        send_telegram(f"{stamp}: сигнал жоқ ({len(syms)} монета, қате: {errors})")
-    print(f"done: {len(syms)} coins, {len(signals)} signals, {errors} errors, mode={mode}")
+        send_telegram(f"{stamp}: жаңа сигнал жоқ ({len(syms)} монета, қате: {errors})")
+
+    if os.environ.get("FORCE_STATS") == "1" or time.gmtime().tm_hour == STATS_HOUR_UTC:
+        send_telegram(stats_text(state, now_ms))
+    print(f"done: {len(syms)} coins, {len(new)} new signals, {errors} errors, mode={mode}")
 
 
 if __name__ == "__main__":
