@@ -27,10 +27,10 @@ OB_SHOW = 5            # last N blocks per side (indicator default)
 
 STOP_PCT = 1.0         # stop distance from limit, %
 TAKE_PCT = 5.0         # take distance from limit, %
-MAX_BLOCK_PCT = 0.9    # block height must be <= this, so 1% stop sits beyond the block
+MAX_BLOCK_PCT = 100    # block height must be <= this, so 1% stop sits beyond the block
 MAX_DIST_PCT = 3.0     # only signals where price is within this % of the limit
 MAX_ATR_PCT = 1.2      # skip too volatile coins (ATR200 of 1h candle, % of price)
-CLEAR_PATH = True      # skip if an opposite block sits between limit and take
+CLEAR_PATH = False      # skip if an opposite block sits between limit and take
 
 STABLES = {"USDCUSDT", "FDUSDUSDT", "TUSDUSDT", "USDPUSDT", "EURUSDT", "BUSDUSDT"}
 FAPI = "https://fapi.binance.com"
