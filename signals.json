@@ -7,7 +7,7 @@
   "take": 45713.447263709255,
   "mode": "spot",
   "from_ts": 1797696000000,
-  "cursor": 1797768000000,
+  "cursor": 1797775200000,
   "status": "pending",
   "dist": 1.56
  },
@@ -19,9 +19,10 @@
   "take": 1499.4826370589824,
   "mode": "spot",
   "from_ts": 1797696000000,
-  "cursor": 1797768000000,
-  "status": "pending",
-  "dist": 0.84
+  "cursor": 1797775200000,
+  "status": "open",
+  "dist": 0.84,
+  "filled_ts": 1797771600000
  },
  {
   "symbol": "USD1USDT",
@@ -31,7 +32,7 @@
   "take": 0.9497540918340148,
   "mode": "spot",
   "from_ts": 1797696000000,
-  "cursor": 1797768000000,
+  "cursor": 1797775200000,
   "status": "open",
   "dist": 0.04,
   "filled_ts": 1797706800000
@@ -44,7 +45,7 @@
   "take": 1.04916,
   "mode": "spot",
   "from_ts": 1797696000000,
-  "cursor": 1797768000000,
+  "cursor": 1797775200000,
   "status": "pending",
   "dist": 0.01
  },
@@ -56,7 +57,7 @@
   "take": 0.7628309899637218,
   "mode": "spot",
   "from_ts": 1797696000000,
-  "cursor": 1797768000000,
+  "cursor": 1797775200000,
   "status": "pending",
   "dist": 0.47
  },
@@ -68,7 +69,7 @@
   "take": 440.382,
   "mode": "spot",
   "from_ts": 1797696000000,
-  "cursor": 1797768000000,
+  "cursor": 1797775200000,
   "status": "pending",
   "dist": 1.46
  },
@@ -80,7 +81,7 @@
   "take": 45470.61949999999,
   "mode": "spot",
   "from_ts": 1797699600000,
-  "cursor": 1797768000000,
+  "cursor": 1797775200000,
   "status": "pending",
   "dist": 1.43
  },
@@ -92,7 +93,7 @@
   "take": 45854.657,
   "mode": "spot",
   "from_ts": 1797710400000,
-  "cursor": 1797768000000,
+  "cursor": 1797775200000,
   "status": "pending",
   "dist": 2.59
  },
@@ -116,7 +117,7 @@
   "take": 58.814499999999995,
   "mode": "spot",
   "from_ts": 1797724800000,
-  "cursor": 1797768000000,
+  "cursor": 1797775200000,
   "status": "pending",
   "dist": 2.91
  },
@@ -128,9 +129,11 @@
   "take": 0.7498349999999999,
   "mode": "spot",
   "from_ts": 1797739200000,
-  "cursor": 1797768000000,
-  "status": "pending",
-  "dist": 1.01
+  "cursor": 1797775200000,
+  "status": "sl",
+  "dist": 1.01,
+  "filled_ts": 1797771600000,
+  "closed_ts": 1797771600000
  },
  {
   "symbol": "BTCUSDT",
@@ -140,9 +143,11 @@
   "take": 44618.9445,
   "mode": "spot",
   "from_ts": 1797742800000,
-  "cursor": 1797768000000,
-  "status": "pending",
-  "dist": 1.14
+  "cursor": 1797775200000,
+  "status": "sl",
+  "dist": 1.14,
+  "filled_ts": 1797771600000,
+  "closed_ts": 1797771600000
  },
  {
   "symbol": "SOLUSDT",
@@ -152,9 +157,25 @@
   "take": 56.935878414051764,
   "mode": "spot",
   "from_ts": 1797742800000,
-  "cursor": 1797768000000,
-  "status": "open",
+  "cursor": 1797775200000,
+  "status": "sl",
   "dist": 0.96,
-  "filled_ts": 1797757200000
+  "filled_ts": 1797757200000,
+  "closed_ts": 1797771600000
+ },
+ {
+  "symbol": "SOLUSDT",
+  "side": "ЛОНГ",
+  "limit": 59.55,
+  "stop": 58.954499999999996,
+  "take": 62.527499999999996,
+  "mode": "spot",
+  "from_ts": 1797778800000,
+  "cursor": 1797778800000,
+  "status": "pending",
+  "dist": 0.6,
+  "price": 59.91,
+  "block_pct": 1.11,
+  "opp": true
  }
 ]
