@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """
-Order block scanner (BigBeluga Smart Money Concepts port), Binance USDT-M, 1h.
-Sends limit-order levels to Telegram. No external packages needed.
+Order block scanner (BigBeluga Smart Money Concepts port), 1h, USDT perpetuals.
+
+Two modes (chosen by the workflow):
+  hourly : recompute order blocks for the top coins, save them to blocks.json,
+           update the paper-trading statistics, send the daily statistics.
+  watch  : (WATCH=1, every ~5 minutes) one cheap price request; if the price of any
+           coin is within ALERT_DIST_PCT of a saved block's limit, send a Telegram alert once.
 
 Env vars: TG_TOKEN, TG_CHAT  (if missing, prints to screen)
-Optional: SEND_EMPTY=1  (message even when there are no new signals)
-          FORCE_STATS=1 (send the statistics message now)
-Paper-trading tracker: every signal is stored in signals.json and checked
-against later candles (limit filled? stop or take first?). No real orders.
+Optional: WATCH=1, SEND_EMPTY=1, FORCE_STATS=1
+No real orders are placed: every alert is stored in signals.json and checked against
+later candles (limit filled? stop or take first?) to build statistics.
 """
 import json
 import os
@@ -27,10 +31,12 @@ OB_SHOW = 5            # last N blocks per side (indicator default)
 
 STOP_PCT = 1.0         # stop distance from limit, %
 TAKE_PCT = 5.0         # take distance from limit, %
-MAX_BLOCK_PCT = 100    # block height must be <= this, so 1% stop sits beyond the block
-MAX_DIST_PCT = 3.0     # only signals where price is within this % of the limit
+MAX_BLOCK_PCT = 100.0  # block height does not matter (stop is always STOP_PCT)
+WIDE_BLOCK_PCT = 1.0   # blocks taller than this are marked "wide" (the 1% stop sits inside the block)
+ALERT_DIST_PCT = 1.0   # alert when price is closer than this % to a block limit
+STORE_DIST_PCT = 8.0   # blocks within this % are saved to blocks.json and watched
 MAX_ATR_PCT = 1.2      # skip too volatile coins (ATR200 of 1h candle, % of price)
-CLEAR_PATH = False      # skip if an opposite block sits between limit and take
+CLEAR_PATH = False     # True = skip signals with an opposite block on the way; False = only warn
 
 STABLES = {"USDCUSDT", "FDUSDUSDT", "TUSDUSDT", "USDPUSDT", "EURUSDT", "BUSDUSDT"}
 FAPI = "https://fapi.binance.com"
@@ -391,26 +397,30 @@ def analyze(sym, kl):
     out = []
     for b in bear:  # red block -> SHORT, limit at the bottom edge
         lim = b.btm
-        if (b.top - b.btm) / lim * 100 > MAX_BLOCK_PCT or price >= lim:
+        bh = (b.top - b.btm) / lim * 100
+        if bh > MAX_BLOCK_PCT or price >= lim:
             continue
         dist = (lim / price - 1) * 100
         stop, take = lim * (1 + STOP_PCT / 100), lim * (1 - TAKE_PCT / 100)
-        if dist > MAX_DIST_PCT:
+        if dist > STORE_DIST_PCT:
             continue
-        if CLEAR_PATH and any(g.top > take and g.btm < lim for g in bull):
+        opp = any(g.top > take and g.btm < lim for g in bull)
+        if CLEAR_PATH and opp:
             continue
-        out.append(("ШОРТ", sym, lim, stop, take, dist))
+        out.append(("ШОРТ", sym, lim, stop, take, dist, bh, opp))
     for g in bull:  # green block -> LONG, limit at the top edge
         lim = g.top
-        if (g.top - g.btm) / lim * 100 > MAX_BLOCK_PCT or price <= lim:
+        bh = (g.top - g.btm) / lim * 100
+        if bh > MAX_BLOCK_PCT or price <= lim:
             continue
         dist = (price / lim - 1) * 100
         stop, take = lim * (1 - STOP_PCT / 100), lim * (1 + TAKE_PCT / 100)
-        if dist > MAX_DIST_PCT:
+        if dist > STORE_DIST_PCT:
             continue
-        if CLEAR_PATH and any(b.btm < take and b.top > lim for b in bear):
+        opp = any(b.btm < take and b.top > lim for b in bear)
+        if CLEAR_PATH and opp:
             continue
-        out.append(("ЛОНГ", sym, lim, stop, take, dist))
+        out.append(("ЛОНГ", sym, lim, stop, take, dist, bh, opp))
     return out
 
 
@@ -513,17 +523,87 @@ def stats_block(state, since_ms, title):
             f"Нәтиже: {net_r:+.0f}R (≈ ${net_r * USD_PER_R:+.0f})")
 
 
+def group_line(state, title, pred):
+    rows = [s for s in state if pred(s)]
+    tp = sum(1 for s in rows if s["status"] == "tp")
+    sl = sum(1 for s in rows if s["status"] == "sl")
+    wr = f"{tp / (tp + sl) * 100:.0f}%" if tp + sl else "-"
+    return f"{title}: сигнал {len(rows)}, тейк {tp}, стоп {sl}, винрейт {wr}"
+
+
 def stats_text(state, now_ms):
     be = 100 / (1 + TAKE_PCT / STOP_PCT)
+    groups = "\n".join([
+        "Топтар бойынша (барлығы):",
+        group_line(state, "Блок ≤1%", lambda s: s.get("block_pct", 0) <= WIDE_BLOCK_PCT),
+        group_line(state, "Блок >1% (кең)", lambda s: s.get("block_pct", 0) > WIDE_BLOCK_PCT),
+        group_line(state, "Жол таза", lambda s: not s.get("opp", False)),
+        group_line(state, "Қарсы блок бар", lambda s: s.get("opp", False)),
+    ])
     return "\n\n".join([
         stats_block(state, now_ms - 7 * 24 * HOUR, "Статистика: соңғы 7 күн"),
         stats_block(state, None, "Статистика: барлығы"),
+        groups,
         f"Безубыток винрейт ≈ {be:.1f}%. Комиссия мен слиппедж есептелмеген. "
         f"Мағыналы қорытынды үшін кемінде 30 жабылған сделка керек.",
     ])
 
 
-# ---------------------------------------------------------------- main
+# ---------------------------------------------------------------- blocks / prices / alerts
+BLOCKS_FILE = "blocks.json"
+
+
+def load_blocks():
+    try:
+        with open(BLOCKS_FILE) as f:
+            return json.load(f)
+    except Exception:  # noqa
+        return {"mode": "futures", "updated": 0, "blocks": []}
+
+
+def save_blocks(bl):
+    with open(BLOCKS_FILE, "w") as f:
+        json.dump(bl, f, ensure_ascii=False)
+
+
+def get_prices(mode):
+    """current prices of all coins in ONE request"""
+    if mode == "okx":
+        d = okx_check(http_json(OKX + "/api/v5/market/tickers?instType=SWAP", retries=2))
+        return {t["instId"]: float(t["last"]) for t in d}
+    if mode == "futures":
+        return {t["symbol"]: float(t["price"]) for t in http_json(FAPI + "/fapi/v1/ticker/price", retries=2)}
+    return {t["symbol"]: float(t["price"]) for t in http_json(SPOT + "/api/v3/ticker/price", retries=2)}
+
+
+def check_alerts(state, bl, prices, now_ms):
+    """price within ALERT_DIST_PCT of a saved block limit -> new signal (once per block)"""
+    new = []
+    for b in bl["blocks"]:
+        p = prices.get(b["symbol"])
+        if not p:
+            continue
+        lim = b["limit"]
+        if b["side"] == "ШОРТ":
+            if p >= lim:
+                continue
+            dist = (lim / p - 1) * 100
+        else:
+            if p <= lim:
+                continue
+            dist = (p / lim - 1) * 100
+        if dist > ALERT_DIST_PCT or is_dup(state, b["side"], b["symbol"], lim, now_ms):
+            continue
+        from_ts = (now_ms // HOUR + 1) * HOUR   # first full candle after the alert
+        rec = {"symbol": b["symbol"], "side": b["side"], "limit": lim, "stop": b["stop"],
+               "take": b["take"], "mode": bl["mode"], "from_ts": from_ts, "cursor": from_ts,
+               "status": "pending", "dist": round(dist, 2), "price": p,
+               "block_pct": b["block_pct"], "opp": b["opp"]}
+        state.append(rec)
+        new.append(rec)
+    return new
+
+
 def fmt(x):
     return f"{x:.6g}"
 
@@ -532,11 +612,39 @@ def disp(sym):
     return sym.replace("-USDT-SWAP", "USDT")
 
 
+def alert_text(new, mode):
+    lines = []
+    for r in new[:15]:
+        extra = f"\nБлок биіктігі: {r['block_pct']:.1f}%"
+        if r["opp"]:
+            extra += "\n⚠ Жолда қарсы блок бар"
+        lines.append(f"🔔 {r['side']} {disp(r['symbol'])}: лимитке {r['dist']:.2f}% қалды\n"
+                     f"Қазіргі баға: {fmt(r['price'])}\nЛимит: {fmt(r['limit'])}\n"
+                     f"Стоп: {fmt(r['stop'])}\nТейк: {fmt(r['take'])}{extra}")
+    if mode != "futures":
+        src = "OKX" if mode == "okx" else "Binance спот"
+        lines.append(f"Деректер көзі: {src}. Лимитті қоймас бұрын Binance графигінде блокты тексер.")
+    return "\n\n".join(lines)
+
+
+# ---------------------------------------------------------------- main
 def main():
     now_ms = int(time.time() * 1000)
     state = load_state()
-    update_signals(state, now_ms)
 
+    if os.environ.get("WATCH") == "1":          # cheap 5-minute check
+        bl = load_blocks()
+        if not bl["blocks"]:
+            print("no saved blocks yet (wait for the hourly scan)")
+            return
+        new = check_alerts(state, bl, get_prices(bl["mode"]), now_ms)
+        if new:
+            save_state(state)
+            send_telegram(alert_text(new, bl["mode"]))
+        print(f"watch: {len(bl['blocks'])} blocks, {len(new)} alerts")
+        return
+
+    update_signals(state, now_ms)
     try:
         syms, mode = top_symbols()
     except Exception as e:  # noqa
@@ -546,45 +654,36 @@ def main():
         if os.environ.get("FORCE_STATS") == "1":
             send_telegram(msg[:1500])
         raise
-    new, errors = [], 0
+    blocks, errors = [], 0
     for s in syms:
         try:
-            kl = klines(s, mode)
-            from_ts = int(kl[-1][0]) + HOUR   # first candle after the signal
-            for side, sym, lim, stop, take, dist in analyze(s, kl):
-                if is_dup(state, side, sym, lim, now_ms):
-                    continue
-                rec = {"symbol": sym, "side": side, "limit": lim, "stop": stop,
-                       "take": take, "mode": mode, "from_ts": from_ts,
-                       "cursor": from_ts, "status": "pending", "dist": round(dist, 2)}
-                state.append(rec)
-                new.append(rec)
+            for side, sym, lim, stop, take, dist, bh, opp in analyze(s, klines(s, mode)):
+                blocks.append({"symbol": sym, "side": side, "limit": lim, "stop": stop,
+                               "take": take, "block_pct": round(bh, 2), "opp": opp})
         except Exception as e:  # noqa
             errors += 1
             print("skip", s, e, file=sys.stderr)
         time.sleep(0.3)
-    save_state(state)
+    bl = {"mode": mode, "updated": now_ms, "blocks": blocks}
+    save_blocks(bl)
 
-    stamp = time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())
-    new.sort(key=lambda r: r["dist"])
+    try:
+        prices = get_prices(mode)
+    except Exception as e:  # noqa
+        print("prices failed:", e, file=sys.stderr)
+        prices = {}
+    new = check_alerts(state, bl, prices, now_ms)
+    save_state(state)
     if new:
-        lines = [f"Жаңа сигналдар {stamp} ({len(syms)} монета, {mode})"]
-        if mode != "futures":
-            src = "OKX" if mode == "okx" else "Binance спот"
-            lines.append(f"Ескерту: Binance фьючерс API GitHub-қа жабық, деректер көзі: {src}. "
-                         "Деңгейлер Binance-тен аздап ерекшеленуі мүмкін: лимитті қоймас бұрын "
-                         "өз Binance графигіңде тексер.")
-        for r in new[:20]:
-            lines.append(f"\n{r['side']} {disp(r['symbol'])}\nЛимит: {fmt(r['limit'])}\n"
-                         f"Стоп: {fmt(r['stop'])}\nТейк: {fmt(r['take'])}\n"
-                         f"Бағаға дейін: {r['dist']:.2f}%")
-        send_telegram("\n".join(lines))
+        send_telegram(alert_text(new, mode))
     elif os.environ.get("SEND_EMPTY") == "1":
-        send_telegram(f"{stamp}: жаңа сигнал жоқ ({len(syms)} монета, қате: {errors})")
+        send_telegram(f"{time.strftime('%H:%M UTC', time.gmtime())}: {len(syms)} монета, "
+                      f"{len(blocks)} блок бақылауда, жаңа ескерту жоқ (қате: {errors})")
 
     if os.environ.get("FORCE_STATS") == "1" or time.gmtime().tm_hour == STATS_HOUR_UTC:
         send_telegram(stats_text(state, now_ms))
-    print(f"done: {len(syms)} coins, {len(new)} new signals, {errors} errors, mode={mode}")
+    print(f"done: {len(syms)} coins, {len(blocks)} blocks saved, {len(new)} alerts, "
+          f"{errors} errors, mode={mode}")
 
 
 if __name__ == "__main__":
