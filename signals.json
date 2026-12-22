@@ -296,5 +296,20 @@
   "price": 1.00048,
   "block_pct": 0.02,
   "opp": false
+ },
+ {
+  "symbol": "BTCUSDT",
+  "side": "ЛОНГ",
+  "limit": 44837.61,
+  "stop": 44389.2339,
+  "take": 47079.4905,
+  "mode": "spot",
+  "from_ts": 1797919200000,
+  "cursor": 1797919200000,
+  "status": "pending",
+  "dist": 0.66,
+  "price": 45131.61,
+  "block_pct": 0.82,
+  "opp": true
  }
 ]
