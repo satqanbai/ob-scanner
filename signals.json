@@ -516,5 +516,20 @@
   "price": 0.8174,
   "block_pct": 1.29,
   "opp": true
+ },
+ {
+  "symbol": "BNBUSDT",
+  "side": "ЛОНГ",
+  "limit": 454.3,
+  "stop": 449.757,
+  "take": 477.01500000000004,
+  "mode": "spot",
+  "from_ts": 1798142400000,
+  "cursor": 1798142400000,
+  "status": "pending",
+  "dist": 0.9,
+  "price": 458.4,
+  "block_pct": 0.51,
+  "opp": false
  }
 ]
