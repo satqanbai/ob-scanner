@@ -674,5 +674,35 @@
   "price": 0.8083,
   "block_pct": 0.96,
   "opp": true
+ },
+ {
+  "symbol": "USD1USDT",
+  "side": "ШОРТ",
+  "limit": 1.00098,
+  "stop": 1.0109898,
+  "take": 0.950931,
+  "mode": "spot",
+  "from_ts": 1798304400000,
+  "cursor": 1798304400000,
+  "status": "pending",
+  "dist": 0.11,
+  "price": 0.99993,
+  "block_pct": 0.01,
+  "opp": true
+ },
+ {
+  "symbol": "USD1USDT",
+  "side": "ЛОНГ",
+  "limit": 0.9997,
+  "stop": 0.989703,
+  "take": 1.049685,
+  "mode": "spot",
+  "from_ts": 1798304400000,
+  "cursor": 1798304400000,
+  "status": "pending",
+  "dist": 0.02,
+  "price": 0.99993,
+  "block_pct": 0.02,
+  "opp": true
  }
 ]
