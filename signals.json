@@ -598,5 +598,35 @@
   "price": 60.63,
   "block_pct": 1.08,
   "opp": false
+ },
+ {
+  "symbol": "BTCUSDT",
+  "side": "ЛОНГ",
+  "limit": 48643.14,
+  "stop": 48156.7086,
+  "take": 51075.297,
+  "mode": "spot",
+  "from_ts": 1798261200000,
+  "cursor": 1798261200000,
+  "status": "pending",
+  "dist": 0.51,
+  "price": 48888.79,
+  "block_pct": 0.91,
+  "opp": true
+ },
+ {
+  "symbol": "ETHUSDT",
+  "side": "ЛОНГ",
+  "limit": 1543.3446142595324,
+  "stop": 1527.911168116937,
+  "take": 1620.5118449725092,
+  "mode": "spot",
+  "from_ts": 1798261200000,
+  "cursor": 1798261200000,
+  "status": "pending",
+  "dist": 0.85,
+  "price": 1556.53,
+  "block_pct": 1.1,
+  "opp": false
  }
 ]
