@@ -659,5 +659,20 @@
   "price": 1578.48,
   "block_pct": 1.04,
   "opp": true
+ },
+ {
+  "symbol": "XRPUSDT",
+  "side": "ШОРТ",
+  "limit": 0.8163510256734385,
+  "stop": 0.8245145359301729,
+  "take": 0.7755334743897666,
+  "mode": "spot",
+  "from_ts": 1798297200000,
+  "cursor": 1798297200000,
+  "status": "pending",
+  "dist": 1.0,
+  "price": 0.8083,
+  "block_pct": 0.96,
+  "opp": true
  }
 ]
