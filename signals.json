@@ -761,5 +761,20 @@
   "block_pct": 0.86,
   "opp": true,
   "filled_ts": 1798376400000
+ },
+ {
+  "symbol": "SOLUSDT",
+  "side": "ЛОНГ",
+  "limit": 60.29350316349579,
+  "stop": 59.690568131860836,
+  "take": 63.30817832167058,
+  "mode": "spot",
+  "from_ts": 1798408800000,
+  "cursor": 1798408800000,
+  "status": "pending",
+  "dist": 0.38,
+  "price": 60.52,
+  "block_pct": 1.02,
+  "opp": true
  }
 ]
