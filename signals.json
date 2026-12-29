@@ -34,7 +34,7 @@
   "take": 0.9497540918340148,
   "mode": "spot",
   "from_ts": 1797696000000,
-  "cursor": 1798556400000,
+  "cursor": 1798560000000,
   "status": "open",
   "dist": 0.04,
   "filled_ts": 1797706800000
@@ -713,7 +713,7 @@
   "take": 1.049685,
   "mode": "spot",
   "from_ts": 1798304400000,
-  "cursor": 1798556400000,
+  "cursor": 1798560000000,
   "status": "open",
   "dist": 0.02,
   "price": 0.99993,
@@ -831,7 +831,7 @@
   "take": 1624.8949353899984,
   "mode": "spot",
   "from_ts": 1798498800000,
-  "cursor": 1798556400000,
+  "cursor": 1798560000000,
   "status": "open",
   "dist": 0.66,
   "price": 1557.69,
@@ -847,11 +847,12 @@
   "take": 62.1075,
   "mode": "spot",
   "from_ts": 1798552800000,
-  "cursor": 1798556400000,
-  "status": "pending",
+  "cursor": 1798560000000,
+  "status": "open",
   "dist": 0.64,
   "price": 59.53,
   "block_pct": 1.01,
-  "opp": true
+  "opp": true,
+  "filled_ts": 1798556400000
  }
 ]
