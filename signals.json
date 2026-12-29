@@ -854,5 +854,20 @@
   "block_pct": 1.01,
   "opp": true,
   "filled_ts": 1798556400000
+ },
+ {
+  "symbol": "XRPUSDT",
+  "side": "ЛОНГ",
+  "limit": 0.7394,
+  "stop": 0.7320059999999999,
+  "take": 0.77637,
+  "mode": "spot",
+  "from_ts": 1798570800000,
+  "cursor": 1798570800000,
+  "status": "pending",
+  "dist": 0.88,
+  "price": 0.7459,
+  "block_pct": 0.53,
+  "opp": true
  }
 ]
