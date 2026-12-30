@@ -996,5 +996,20 @@
   "price": 59.95,
   "block_pct": 0.96,
   "opp": true
+ },
+ {
+  "symbol": "ETHUSDT",
+  "side": "ШОРТ",
+  "limit": 1606.85,
+  "stop": 1622.9185,
+  "take": 1526.5075,
+  "mode": "spot",
+  "from_ts": 1798675200000,
+  "cursor": 1798675200000,
+  "status": "pending",
+  "dist": 0.64,
+  "price": 1596.65,
+  "block_pct": 0.35,
+  "opp": true
  }
 ]
