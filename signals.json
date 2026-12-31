@@ -34,7 +34,7 @@
   "take": 0.9497540918340148,
   "mode": "spot",
   "from_ts": 1797696000000,
-  "cursor": 1798675200000,
+  "cursor": 1798678800000,
   "status": "open",
   "dist": 0.04,
   "filled_ts": 1797706800000
@@ -713,7 +713,7 @@
   "take": 1.049685,
   "mode": "spot",
   "from_ts": 1798304400000,
-  "cursor": 1798675200000,
+  "cursor": 1798678800000,
   "status": "open",
   "dist": 0.02,
   "price": 0.99993,
@@ -865,7 +865,7 @@
   "take": 0.77637,
   "mode": "spot",
   "from_ts": 1798570800000,
-  "cursor": 1798675200000,
+  "cursor": 1798678800000,
   "status": "pending",
   "dist": 0.88,
   "price": 0.7459,
@@ -897,7 +897,7 @@
   "take": 67.30499999999999,
   "mode": "spot",
   "from_ts": 1798621200000,
-  "cursor": 1798675200000,
+  "cursor": 1798678800000,
   "status": "pending",
   "dist": 0.98,
   "price": 64.73,
@@ -929,12 +929,13 @@
   "take": 58.007,
   "mode": "spot",
   "from_ts": 1798621200000,
-  "cursor": 1798675200000,
-  "status": "pending",
+  "cursor": 1798678800000,
+  "status": "open",
   "dist": 0.78,
   "price": 60.59,
   "block_pct": 0.46,
-  "opp": true
+  "opp": true,
+  "filled_ts": 1798675200000
  },
  {
   "symbol": "1000PEPEUSDT",
@@ -959,13 +960,14 @@
   "take": 0.7159402884833616,
   "mode": "spot",
   "from_ts": 1798668000000,
-  "cursor": 1798675200000,
-  "status": "open",
+  "cursor": 1798678800000,
+  "status": "sl",
   "dist": 0.54,
   "price": 0.7496,
   "block_pct": 0.91,
   "opp": true,
-  "filled_ts": 1798668000000
+  "filled_ts": 1798668000000,
+  "closed_ts": 1798675200000
  },
  {
   "symbol": "BTCUSDT",
@@ -975,13 +977,14 @@
   "take": 47463.249722435976,
   "mode": "spot",
   "from_ts": 1798671600000,
-  "cursor": 1798675200000,
-  "status": "open",
+  "cursor": 1798678800000,
+  "status": "sl",
   "dist": 0.67,
   "price": 49627.76,
   "block_pct": 0.92,
   "opp": false,
-  "filled_ts": 1798671600000
+  "filled_ts": 1798671600000,
+  "closed_ts": 1798675200000
  },
  {
   "symbol": "SOLUSDT",
@@ -991,13 +994,14 @@
   "take": 57.29446679647671,
   "mode": "spot",
   "from_ts": 1798671600000,
-  "cursor": 1798675200000,
-  "status": "open",
+  "cursor": 1798678800000,
+  "status": "sl",
   "dist": 0.6,
   "price": 59.95,
   "block_pct": 0.96,
   "opp": true,
-  "filled_ts": 1798671600000
+  "filled_ts": 1798671600000,
+  "closed_ts": 1798675200000
  },
  {
   "symbol": "ETHUSDT",
@@ -1007,12 +1011,14 @@
   "take": 1526.5075,
   "mode": "spot",
   "from_ts": 1798675200000,
-  "cursor": 1798675200000,
-  "status": "pending",
+  "cursor": 1798678800000,
+  "status": "sl",
   "dist": 0.64,
   "price": 1596.65,
   "block_pct": 0.35,
-  "opp": true
+  "opp": true,
+  "filled_ts": 1798675200000,
+  "closed_ts": 1798675200000
  },
  {
   "symbol": "XRPUSDT",
@@ -1042,6 +1048,21 @@
   "dist": 0.73,
   "price": 61.46,
   "block_pct": 0.99,
+  "opp": true
+ },
+ {
+  "symbol": "BNBUSDT",
+  "side": "ШОРТ",
+  "limit": 470.7,
+  "stop": 475.407,
+  "take": 447.16499999999996,
+  "mode": "spot",
+  "from_ts": 1798682400000,
+  "cursor": 1798682400000,
+  "status": "pending",
+  "dist": 0.09,
+  "price": 470.3,
+  "block_pct": 0.49,
   "opp": true
  }
 ]
