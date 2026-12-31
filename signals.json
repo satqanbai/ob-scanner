@@ -1181,5 +1181,20 @@
   "price": 60.94,
   "block_pct": 0.96,
   "opp": true
+ },
+ {
+  "symbol": "HYPEUSDT",
+  "side": "ЛОНГ",
+  "limit": 69.86,
+  "stop": 69.1614,
+  "take": 73.35300000000001,
+  "mode": "spot",
+  "from_ts": 1798736400000,
+  "cursor": 1798736400000,
+  "status": "pending",
+  "dist": 0.1,
+  "price": 69.93,
+  "block_pct": 0.79,
+  "opp": true
  }
 ]
