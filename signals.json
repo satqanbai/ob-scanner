@@ -34,7 +34,7 @@
   "take": 0.9497540918340148,
   "mode": "spot",
   "from_ts": 1797696000000,
-  "cursor": 1798840800000,
+  "cursor": 1798844400000,
   "status": "open",
   "dist": 0.04,
   "filled_ts": 1797706800000
@@ -713,7 +713,7 @@
   "take": 1.049685,
   "mode": "spot",
   "from_ts": 1798304400000,
-  "cursor": 1798840800000,
+  "cursor": 1798844400000,
   "status": "open",
   "dist": 0.02,
   "price": 0.99993,
@@ -865,13 +865,14 @@
   "take": 0.77637,
   "mode": "spot",
   "from_ts": 1798570800000,
-  "cursor": 1798840800000,
-  "status": "open",
+  "cursor": 1798844400000,
+  "status": "sl",
   "dist": 0.88,
   "price": 0.7459,
   "block_pct": 0.53,
   "opp": true,
-  "filled_ts": 1798732800000
+  "filled_ts": 1798732800000,
+  "closed_ts": 1798840800000
  },
  {
   "symbol": "HYPEUSDT",
@@ -1082,7 +1083,7 @@
   "take": 1576.3445,
   "mode": "spot",
   "from_ts": 1798686000000,
-  "cursor": 1798840800000,
+  "cursor": 1798844400000,
   "status": "pending",
   "dist": 0.55,
   "price": 1650.31,
@@ -1216,12 +1217,13 @@
   "take": 61.845,
   "mode": "spot",
   "from_ts": 1798736400000,
-  "cursor": 1798840800000,
-  "status": "pending",
+  "cursor": 1798844400000,
+  "status": "open",
   "dist": 0.73,
   "price": 59.33,
   "block_pct": 0.73,
-  "opp": false
+  "opp": false,
+  "filled_ts": 1798840800000
  },
  {
   "symbol": "BNBUSDT",
@@ -1265,11 +1267,26 @@
   "take": 46973.528999999995,
   "mode": "spot",
   "from_ts": 1798819200000,
-  "cursor": 1798840800000,
+  "cursor": 1798844400000,
   "status": "pending",
   "dist": 0.91,
   "price": 49001.66,
   "block_pct": 0.43,
   "opp": true
+ },
+ {
+  "symbol": "ETHUSDT",
+  "side": "ЛОНГ",
+  "limit": 1534.19,
+  "stop": 1518.8481,
+  "take": 1610.8995000000002,
+  "mode": "spot",
+  "from_ts": 1798848000000,
+  "cursor": 1798848000000,
+  "status": "pending",
+  "dist": 0.81,
+  "price": 1546.57,
+  "block_pct": 0.64,
+  "opp": false
  }
 ]
