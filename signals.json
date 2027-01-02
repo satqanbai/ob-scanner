@@ -1288,5 +1288,20 @@
   "price": 1546.57,
   "block_pct": 0.64,
   "opp": false
+ },
+ {
+  "symbol": "SOLUSDT",
+  "side": "ЛОНГ",
+  "limit": 57.07,
+  "stop": 56.4993,
+  "take": 59.923500000000004,
+  "mode": "spot",
+  "from_ts": 1798851600000,
+  "cursor": 1798851600000,
+  "status": "pending",
+  "dist": 0.72,
+  "price": 57.48,
+  "block_pct": 1.02,
+  "opp": false
  }
 ]
