@@ -34,7 +34,7 @@
   "take": 0.9497540918340148,
   "mode": "spot",
   "from_ts": 1797696000000,
-  "cursor": 1798898400000,
+  "cursor": 1798902000000,
   "status": "open",
   "dist": 0.04,
   "filled_ts": 1797706800000
@@ -713,7 +713,7 @@
   "take": 1.049685,
   "mode": "spot",
   "from_ts": 1798304400000,
-  "cursor": 1798898400000,
+  "cursor": 1798902000000,
   "status": "open",
   "dist": 0.02,
   "price": 0.99993,
@@ -1269,7 +1269,7 @@
   "take": 46973.528999999995,
   "mode": "spot",
   "from_ts": 1798819200000,
-  "cursor": 1798898400000,
+  "cursor": 1798902000000,
   "status": "pending",
   "dist": 0.91,
   "price": 49001.66,
@@ -1301,12 +1301,13 @@
   "take": 59.923500000000004,
   "mode": "spot",
   "from_ts": 1798851600000,
-  "cursor": 1798898400000,
-  "status": "pending",
+  "cursor": 1798902000000,
+  "status": "open",
   "dist": 0.72,
   "price": 57.48,
   "block_pct": 1.02,
-  "opp": false
+  "opp": false,
+  "filled_ts": 1798898400000
  },
  {
   "symbol": "SOLUSDT",
@@ -1316,13 +1317,14 @@
   "take": 60.354,
   "mode": "spot",
   "from_ts": 1798851600000,
-  "cursor": 1798898400000,
-  "status": "open",
+  "cursor": 1798902000000,
+  "status": "sl",
   "dist": 0.1,
   "price": 57.54,
   "block_pct": 1.15,
   "opp": false,
-  "filled_ts": 1798866000000
+  "filled_ts": 1798866000000,
+  "closed_ts": 1798898400000
  },
  {
   "symbol": "BTCUSDT",
@@ -1332,12 +1334,13 @@
   "take": 48975.43222802427,
   "mode": "spot",
   "from_ts": 1798880400000,
-  "cursor": 1798898400000,
-  "status": "pending",
+  "cursor": 1798902000000,
+  "status": "open",
   "dist": 0.44,
   "price": 46849.49,
   "block_pct": 1.09,
-  "opp": false
+  "opp": false,
+  "filled_ts": 1798898400000
  },
  {
   "symbol": "ETHUSDT",
