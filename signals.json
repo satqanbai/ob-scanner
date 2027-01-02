@@ -1360,5 +1360,20 @@
   "opp": false,
   "filled_ts": 1798902000000,
   "closed_ts": 1798902000000
+ },
+ {
+  "symbol": "USD1USDT",
+  "side": "ЛОНГ",
+  "limit": 0.99994,
+  "stop": 0.9899406000000001,
+  "take": 1.0499370000000001,
+  "mode": "spot",
+  "from_ts": 1798912800000,
+  "cursor": 1798912800000,
+  "status": "pending",
+  "dist": 0.04,
+  "price": 1.00035,
+  "block_pct": 0.01,
+  "opp": false
  }
 ]
